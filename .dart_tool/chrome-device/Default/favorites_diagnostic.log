@@ -30,3 +30,16 @@
 2026-11-03 14:20:58.732: [INFO] BookmarksSnapshot Startup total=2 bar=2 other=0 mobile=0 showBar=1 showBarNTP=0
 2026-11-03 14:21:00.982: [INFO] Sync initialization duration: 2240ms
 2026-11-03 14:31:33.575: [INFO] BookmarksSnapshot Shutdown total=2 bar=2 other=0 mobile=0 showBar=1 showBarNTP=0
+2026-11-03 14:34:16.478: [INFO] CurrentProfilePath: C:\Users\Pichau\AppData\Local\Temp\flutter_tools.67e5f211\flutter_tools_chrome_device.cd5d1735\Default
+2026-11-03 14:34:16.478: [INFO] Profiles total count: 1
+2026-11-03 14:34:16.478: [INFO] Profile: name=Perfil 1 path=C:\Users\Pichau\AppData\Local\Temp\flutter_tools.67e5f211\flutter_tools_chrome_device.cd5d1735\Default lastActive=2026-11-03T14:34:16.461Z
+2026-11-03 14:34:16.478: [INFO] LastUsedProfileDir: C:\Users\Pichau\AppData\Local\Temp\flutter_tools.67e5f211\flutter_tools_chrome_device.cd5d1735\Default
+2026-11-03 14:34:16.478: [INFO] MostRecentlyActiveProfile: name=Perfil 1 path=C:\Users\Pichau\AppData\Local\Temp\flutter_tools.67e5f211\flutter_tools_chrome_device.cd5d1735\Default lastActive=2026-11-03T14:34:16.461Z
+2026-11-03 14:34:16.478: [INFO] OnDoneLoading sync enabled: 0
+2026-11-03 14:34:16.478: [INFO] BookmarkModelLoaded, ids_reassigned: 0
+2026-11-03 14:34:16.478: [INFO] BookmarksLoadDropped droppedNodes=0
+2026-11-03 14:34:16.478: [INFO] BookmarksSnapshot Startup total=2 bar=2 other=0 mobile=0 showBar=1 showBarNTP=0
+2026-11-03 14:34:19.251: [INFO] Primary account changed.
+2026-11-03 14:34:19.251: [INFO] OnPrimaryAccountChanged PrimaryAccountChangeEvent::Type::kSet
+2026-11-03 14:34:24.522: [INFO] Sync initialization duration: 8042ms
+2026-11-03 14:36:01.711: [INFO] BookmarksSnapshot Shutdown total=2 bar=2 other=0 mobile=0 showBar=1 showBarNTP=0
