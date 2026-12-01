@@ -1,0 +1,64 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Configure POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Configure POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD in .env}
+    volumes:
+      - focus_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  api:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Configure DATABASE_URL in .env}
+      DEMO_USERNAME: ${DEMO_USERNAME:?Configure DEMO_USERNAME in .env}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Configure DEMO_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-8001}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+
+  client:
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    restart: unless-stopped
+    working_dir: /app
+    command:
+      - sh
+      - -c
+      - flutter pub get && exec flutter run -d web-server --web-hostname 0.0.0.0 --web-port 8080 --dart-define=API_PORT=$${API_PORT}
+    volumes:
+      - .:/app
+      - focus_flutter_dart_tool:/app/.dart_tool
+      - focus_flutter_build:/app/build
+    environment:
+      API_PORT: ${API_PORT:-8001}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${CLIENT_PORT:-8080}:8080"
+
+volumes:
+  focus_postgres_data:
+  focus_flutter_build:
+  focus_flutter_dart_tool:
