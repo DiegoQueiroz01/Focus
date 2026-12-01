@@ -14,7 +14,7 @@ class TreinoScreen extends StatefulWidget {
 class _TreinoScreenState extends State<TreinoScreen> {
   final ScrollController _scrollController = ScrollController();
   final List<Treino> _workouts = [];
-  bool _loading = true;
+  bool _loading = false;
   bool _loadingMore = false;
   bool _hasMore = false;
   String? _error;
