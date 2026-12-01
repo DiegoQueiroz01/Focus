@@ -32,7 +32,7 @@ Aplicativo Flutter para registrar treinos de musculação e atividades aeróbica
    docker compose up --build
    ```
 
-   O container `client` instala as dependências Flutter e inicia o servidor web automaticamente. O banco é inicializado com migrações Alembic e dados de demonstração. A conta de demonstração usa os valores de `DEMO_USERNAME` e `DEMO_PASSWORD` do arquivo `.env`; o exemplo contém `User` e `focus-demo-local`. O acesso de visitante também usa uma conta separada.
+   O container `client` instala as dependências Flutter e inicia o servidor web automaticamente. O banco é inicializado com migrações Alembic e dados de demonstração. A conta de demonstração usa os valores de `DEMO_USERNAME` e `DEMO_PASSWORD` do arquivo `.env`; o exemplo contém `admin` e `admin123`. O acesso de visitante também usa uma conta separada. Altere a senha antes de usar fora de uma máquina de desenvolvimento.
 
 4. Abra `http://localhost:8080`. Para acompanhar o início do cliente:
 
