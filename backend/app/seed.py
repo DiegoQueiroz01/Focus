@@ -41,6 +41,9 @@ SAMPLE_WORKOUTS = [
 def ensure_user(session, username: str, password: str | None, is_guest: bool) -> User:
     user = session.scalar(select(User).where(User.username == username))
     if user is not None:
+        if password:
+            user.password_hash = hash_password(password)
+        user.is_guest = is_guest
         return user
     user = User(
         username=username,
