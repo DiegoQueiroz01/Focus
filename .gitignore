@@ -1,0 +1,13 @@
+.env
+.venv/
+.dart_tool/
+build/
+flutter-plugins-dependencies
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+test/failures/
+backend/.venv/
