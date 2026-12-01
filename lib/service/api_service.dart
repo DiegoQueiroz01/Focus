@@ -33,7 +33,9 @@ class PaginaTreinos {
   factory PaginaTreinos.fromJson(Map<String, dynamic> json) {
     final rawItems = json['items'];
     if (rawItems is! List) {
-      throw const ApiException('A resposta do servidor não contém a lista de treinos.');
+      throw const ApiException(
+        'A resposta do servidor não contém a lista de treinos.',
+      );
     }
     return PaginaTreinos(
       items: rawItems.map((item) {
@@ -66,6 +68,32 @@ class ResumoDashboard {
       tempoTotalMinutos: _readInt(json['durationMin']),
       seriesTotais: _readInt(json['totalSets']),
       dias: _readInt(json['days']),
+    );
+  }
+}
+
+class PontoProgresso {
+  final int id;
+  final String nomeTreino;
+  final String data;
+  final int cargaKg;
+  final int repeticoes;
+
+  const PontoProgresso({
+    required this.id,
+    required this.nomeTreino,
+    required this.data,
+    required this.cargaKg,
+    required this.repeticoes,
+  });
+
+  factory PontoProgresso.fromJson(Map<String, dynamic> json) {
+    return PontoProgresso(
+      id: _readInt(json['id']),
+      nomeTreino: (json['workoutName'] ?? '').toString(),
+      data: (json['data'] ?? '').toString(),
+      cargaKg: _readInt(json['loadKg']),
+      repeticoes: _readInt(json['repetitions']),
     );
   }
 }
@@ -163,6 +191,33 @@ class ApiService {
     return PaginaTreinos.fromJson(response);
   }
 
+  Future<List<String>> loadProgressExercises() async {
+    final response = await _request('dashboard/progress/exercises');
+    final items = response['items'];
+    if (items is! List || items.any((item) => item is! String)) {
+      throw const ApiException(
+        'A resposta do servidor não contém a lista de exercícios.',
+      );
+    }
+    return items.cast<String>();
+  }
+
+  Future<PaginaProgresso> loadExerciseProgress(
+    String exerciseName, {
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    final response = await _request(
+      'dashboard/progress',
+      query: {
+        'exercise_name': exerciseName,
+        'page': '$page',
+        'page_size': '$pageSize',
+      },
+    );
+    return PaginaProgresso.fromJson(response);
+  }
+
   Future<Map<String, dynamic>> _request(
     String path, {
     String method = 'GET',
@@ -187,12 +242,18 @@ class ApiService {
 
     late final http.Response response;
     try {
-      final streamed = await _client.send(request).timeout(const Duration(seconds: 15));
+      final streamed = await _client
+          .send(request)
+          .timeout(const Duration(seconds: 15));
       response = await http.Response.fromStream(streamed);
     } on http.ClientException catch (error) {
-      throw ApiException('Não foi possível conectar ao servidor: ${error.message}');
+      throw ApiException(
+        'Não foi possível conectar ao servidor: ${error.message}',
+      );
     } on TimeoutException {
-      throw const ApiException('O servidor demorou para responder. Tente novamente.');
+      throw const ApiException(
+        'O servidor demorou para responder. Tente novamente.',
+      );
     }
 
     Map<String, dynamic> payload = {};
@@ -202,18 +263,69 @@ class ApiService {
         if (decoded is Map) {
           payload = Map<String, dynamic>.from(decoded);
         } else {
-          throw const ApiException('O servidor retornou uma resposta inválida.');
+          throw _unexpectedResponse(response, uri);
         }
       } on FormatException {
-        throw const ApiException('O servidor retornou uma resposta inválida.');
+        throw _unexpectedResponse(response, uri);
       }
     }
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final detail = payload['detail'];
-      final message = detail is String ? detail : 'A solicitação não foi concluída.';
+      final message = detail is String
+          ? detail
+          : 'A solicitação não foi concluída.';
       throw ApiException(message, statusCode: response.statusCode);
     }
     return payload;
+  }
+
+  ApiException _unexpectedResponse(http.Response response, Uri uri) {
+    final contentType =
+        response.headers['content-type']?.split(';').first ?? 'desconhecido';
+    return ApiException(
+      'A resposta da API não está no formato esperado '
+      '(HTTP ${response.statusCode}, $contentType). '
+      'O servidor em ${uri.host}:${uri.port} não retornou JSON. '
+      'Confira se API_BASE_URL aponta para a API do Focus.',
+      statusCode: response.statusCode,
+    );
+  }
+}
+
+class PaginaProgresso {
+  final List<PontoProgresso> items;
+  final int total;
+  final int page;
+  final int pageSize;
+  final bool hasMore;
+
+  const PaginaProgresso({
+    required this.items,
+    required this.total,
+    required this.page,
+    required this.pageSize,
+    required this.hasMore,
+  });
+
+  factory PaginaProgresso.fromJson(Map<String, dynamic> json) {
+    final rawItems = json['items'];
+    if (rawItems is! List) {
+      throw const ApiException(
+        'A resposta do servidor não contém o histórico do exercício.',
+      );
+    }
+    return PaginaProgresso(
+      items: rawItems.map((item) {
+        if (item is! Map) {
+          throw const ApiException('O servidor retornou um registro inválido.');
+        }
+        return PontoProgresso.fromJson(Map<String, dynamic>.from(item));
+      }).toList(),
+      total: _readInt(json['total']),
+      page: _readInt(json['page']),
+      pageSize: _readInt(json['pageSize']),
+      hasMore: json['hasMore'] == true,
+    );
   }
 }

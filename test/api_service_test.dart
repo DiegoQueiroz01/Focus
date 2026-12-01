@@ -1,12 +1,18 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:focus/config/api_config.dart';
 import 'package:focus/models/treino_model.dart';
 import 'package:focus/service/api_service.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  test('URL padrão aponta para a porta da API configurada', () {
+    expect(apiPort, '8001');
+    expect(Uri.parse(apiBaseUrl).port, int.parse(apiPort));
+  });
+
   test(
     'login armazena bearer token e a página converte treinos da API',
     () async {
@@ -95,6 +101,40 @@ void main() {
     );
   });
 
+  test(
+    'resposta que não é JSON informa status e configuração da API',
+    () async {
+      final api = ApiService(
+        baseUrl: 'http://localhost:8000/api/v1/',
+        client: MockClient(
+          (_) async => http.Response(
+            'Not found',
+            404,
+            headers: {'content-type': 'text/plain; charset=utf-8'},
+          ),
+        ),
+      );
+
+      await expectLater(
+        api.login('User', 'password'),
+        throwsA(
+          isA<ApiException>()
+              .having((error) => error.statusCode, 'statusCode', 404)
+              .having(
+                (error) => error.message,
+                'message',
+                contains('API_BASE_URL'),
+              )
+              .having(
+                (error) => error.message,
+                'message',
+                contains('HTTP 404, text/plain'),
+              ),
+        ),
+      );
+    },
+  );
+
   test('modelo envia novos treinos com os nomes de campo da API', () {
     final workout = Treino(
       nomeSessao: 'Treino B',
@@ -113,5 +153,65 @@ void main() {
         {'name': 'Agachamento', 'sets': 3, 'loadKg': 20, 'repetitions': 8},
       ],
     });
+  });
+
+  test('serviço carrega exercícios e pontos de evolução paginados', () async {
+    final requests = <http.Request>[];
+    final api = ApiService(
+      baseUrl: 'http://localhost:8000/api/v1/',
+      client: MockClient((request) async {
+        requests.add(request);
+        if (request.url.path.endsWith('/auth/login')) {
+          return http.Response(
+            jsonEncode({'accessToken': 'session-token'}),
+            200,
+          );
+        }
+        if (request.url.path.endsWith('/progress/exercises')) {
+          return http.Response(
+            jsonEncode({
+              'items': ['Supino'],
+            }),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'items': [
+              {
+                'id': 12,
+                'workoutName': 'Treino A',
+                'data': '2026-12-01T10:00:00Z',
+                'loadKg': 40,
+                'repetitions': 8,
+              },
+            ],
+            'total': 2,
+            'page': 1,
+            'pageSize': 1,
+            'hasMore': true,
+          }),
+          200,
+        );
+      }),
+    );
+
+    await api.login('User', 'password');
+    final exercises = await api.loadProgressExercises();
+    final progress = await api.loadExerciseProgress(
+      exercises.single,
+      page: 1,
+      pageSize: 1,
+    );
+
+    expect(exercises, ['Supino']);
+    expect(requests.last.url.queryParameters, {
+      'exercise_name': 'Supino',
+      'page': '1',
+      'page_size': '1',
+    });
+    expect(progress.items.single.cargaKg, 40);
+    expect(progress.items.single.repeticoes, 8);
+    expect(progress.hasMore, isTrue);
   });
 }

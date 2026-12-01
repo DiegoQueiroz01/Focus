@@ -60,3 +60,15 @@ class DashboardSummary(ApiSchema):
     duration_min: int
     total_sets: int
     days: int
+
+
+class ExerciseProgressPoint(ApiSchema):
+    id: int
+    workout_name: str
+    data: datetime
+    load_kg: int
+    repetitions: int
+
+
+class ExerciseProgressPage(PageResponse[ExerciseProgressPoint]):
+    pass
