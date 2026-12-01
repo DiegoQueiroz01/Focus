@@ -116,6 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     )
                   : const Text('Entrar'),
             ),
+            const SizedBox(height: 8),
             TextButton(
               onPressed: _authenticating ? null : _loginAsGuest,
               child: const Text('Entrar sem Login'),

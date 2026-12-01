@@ -4,16 +4,15 @@ Aplicativo Flutter para registrar treinos de musculação e atividades aeróbica
 
 ## Arquitetura
 
-- Cliente mobile em Flutter e Dart.
+- Cliente Flutter e Dart.
 - API REST em Python com FastAPI.
 - Persistência PostgreSQL, com esquema versionado pelo Alembic.
-- Serviço da API e banco em containers Docker Compose separados.
+- Aplicativo Flutter, API Python e banco PostgreSQL executados em containers Docker Compose separados.
 - Login com senha armazenada usando PBKDF2, sessão bearer revogável e acesso de visitante.
 - Listagens paginadas na API e carregadas sob demanda pelo aplicativo.
 
 ## Requisitos
 
-- Flutter SDK compatível com Dart 3.13.5 ou superior.
 - Docker Engine e Docker Compose.
 - Python 3.13 ou superior para executar os testes da API localmente.
 
@@ -27,32 +26,25 @@ Aplicativo Flutter para registrar treinos de musculação e atividades aeróbica
 
 2. Altere as senhas em `.env` antes de usar fora de uma máquina de desenvolvimento.
 
-3. Inicie o PostgreSQL e a API:
+3. Inicie o PostgreSQL, a API e o aplicativo Flutter:
 
    ```bash
    docker compose up --build
    ```
 
-   O banco é inicializado com migrações Alembic e dados de demonstração. A conta de demonstração usa os valores de `DEMO_USERNAME` e `DEMO_PASSWORD` do arquivo `.env`; o exemplo contém `User` e `focus-demo-local`. O acesso de visitante também usa uma conta separada.
+   O container `client` instala as dependências Flutter e inicia o servidor web automaticamente. O banco é inicializado com migrações Alembic e dados de demonstração. A conta de demonstração usa os valores de `DEMO_USERNAME` e `DEMO_PASSWORD` do arquivo `.env`; o exemplo contém `User` e `focus-demo-local`. O acesso de visitante também usa uma conta separada.
 
-4. Instale as dependências Flutter e inicie o aplicativo:
-
-   ```bash
-   flutter pub get
-   flutter run
-   ```
-
-   O endereço padrão da API é `http://127.0.0.1:8000/api/v1/`, adequado para execução local em Linux ou Web. Para emulador Android, use:
+4. Abra `http://localhost:8080`. Para acompanhar o início do cliente:
 
    ```bash
-   flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1/
+   docker compose logs -f client
    ```
 
-   Em um dispositivo físico, substitua o endereço pelo IP local da máquina que executa o Docker.
+   O SDK também está disponível para rodar `flutter test`, `flutter analyze` ou outros comandos no container.
 
-5. Consulte `http://localhost:8000/docs` para a documentação interativa e `http://localhost:8000/health` para verificar a API.
+5. Consulte `http://localhost:<API_PORT>/docs` para a documentação interativa e `http://localhost:<API_PORT>/health` para verificar a API, usando o valor de `API_PORT` definido no `.env` (8001 no exemplo).
 
-Se a porta `8000` já estiver ocupada, defina `API_PORT` no `.env` e use o mesmo número no `API_BASE_URL` do aplicativo.
+Se as portas `8001` ou `8080` já estiverem ocupadas, altere `API_PORT` ou `CLIENT_PORT` no `.env`. O app usa `API_PORT` por padrão; no emulador Android, sobrescreva a URL usando `--dart-define=API_BASE_URL=http://10.0.2.2:<API_PORT>/api/v1/`.
 
 ## Endpoints
 
@@ -67,7 +59,9 @@ Se a porta `8000` já estiver ocupada, defina `API_PORT` no `.env` e use o mesmo
 | `GET` | `/api/v1/dashboard/summary?days=7` | Bearer |
 | `GET` | `/api/v1/dashboard/activities?page=1&page_size=20` | Bearer |
 
-As páginas retornam itens, total, número da página, tamanho da página e indicação de mais resultados. O cliente busca a próxima página quando a pessoa se aproxima do fim da lista.
+As páginas retornam itens, total, número da página, tamanho da página e indicação de mais resultados. O cliente busca páginas adicionais conforme necessário. No dashboard, é possível selecionar um exercício e comparar a evolução de carga e repetições em gráficos; o histórico mais antigo também é paginado.
+
+Endpoints de evolução: `GET /api/v1/dashboard/progress/exercises` lista os exercícios disponíveis; `GET /api/v1/dashboard/progress?exercise_name=Supino&page=1&page_size=20` retorna os registros de carga e repetições desse exercício.
 
 ## Testes
 
