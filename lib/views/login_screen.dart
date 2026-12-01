@@ -1,72 +1,94 @@
 import 'package:flutter/material.dart';
+import 'package:focus/service/api_service.dart';
 import 'package:focus/views/dashboard_screen.dart';
-import 'package:focus/service/json_service.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final String? errorMessage;
+
+  const LoginScreen({super.key, this.errorMessage});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _usernameController = TextEditingController();
-  final TextEditingController _senhaController = TextEditingController();
+  final TextEditingController _usernameController = TextEditingController(text: 'User');
+  final TextEditingController _passwordController = TextEditingController();
+  bool _authenticating = false;
 
-  void _fazerLogin() async {
-    String name = _usernameController.text;
-    String senha = _senhaController.text;
-
-    final jsonService = JsonService();
-    List<dynamic> listaUsuarios = await jsonService.lerUsuarios();
-
-    bool usuarioEncontrado = false;
-
-    for (var usuario in listaUsuarios) {
-      if ((usuario['nome'] == name) && usuario['senha'] == senha) {
-        usuarioEncontrado = true;
-        break;
-      }
+  @override
+  void initState() {
+    super.initState();
+    final message = widget.errorMessage;
+    if (message != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      });
     }
+  }
 
-    if (usuarioEncontrado) {
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _authenticate(Future<void> Function() action) async {
+    if (_authenticating) return;
+    setState(() => _authenticating = true);
+    try {
+      await action();
       if (!mounted) return;
-      Navigator.pushReplacement(
+      await Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const DashboardScreen()),
       );
-    } else {
+    } on ApiException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Nome ou senha inválidos!'),
-          backgroundColor: Colors.red,
+        SnackBar(
+          content: Text(error.message),
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
+    } finally {
+      if (mounted) setState(() => _authenticating = false);
     }
   }
 
-  void _entrarSemLogin() {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const DashboardScreen()),
-    );
+  Future<void> _login() async {
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text;
+    if (username.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Informe seu nome e sua senha.')),
+      );
+      return;
+    }
+    await _authenticate(() => ApiService.instance.login(username, password));
   }
+
+  Future<void> _loginAsGuest() =>
+      _authenticate(ApiService.instance.loginAsGuest);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Focus'),
-      ),
+      appBar: AppBar(title: const Text('Focus')),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextFormField(
               controller: _usernameController,
+              enabled: !_authenticating,
+              textInputAction: TextInputAction.next,
               decoration: const InputDecoration(
                 labelText: 'Nome',
                 border: OutlineInputBorder(),
@@ -74,23 +96,29 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: 16),
             TextFormField(
-              controller: _senhaController,
+              controller: _passwordController,
+              enabled: !_authenticating,
               obscureText: true,
+              onFieldSubmitted: (_) => _login(),
               decoration: const InputDecoration(
                 labelText: 'Senha',
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: _fazerLogin,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color.fromARGB(255, 59, 249, 66),
-              ),
-              child: const Text('Entrar'),
+            FilledButton(
+              onPressed: _authenticating ? null : _login,
+              child: _authenticating
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Entrar'),
             ),
+            const SizedBox(height: 8),
             TextButton(
-              onPressed: _entrarSemLogin,
+              onPressed: _authenticating ? null : _loginAsGuest,
               child: const Text('Entrar sem Login'),
             ),
           ],

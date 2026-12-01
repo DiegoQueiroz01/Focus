@@ -1,0 +1,8 @@
+.dart_tool/
+.env
+.git/
+.pytest_cache/
+.venv/
+android/.gradle/
+build/
+test/failures/
