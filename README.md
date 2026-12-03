@@ -82,9 +82,3 @@ PYTHONPATH=backend python -m pytest backend/tests
 ```
 
 Os testes da API usam SQLite em memória para execução rápida e isolada. A execução normal com Docker usa PostgreSQL.
-
-## Dados e credenciais
-
-Os arquivos `assets/data/usuarios.json` e `assets/data/treinos.json` foram removidos do pacote Flutter. O serviço de inicialização cria no PostgreSQL a conta de demonstração, a conta de visitante e atividades de exemplo. As senhas e a URL de banco são configuradas pelo arquivo `.env`, que não deve ser enviado ao repositório.
-
-As imagens, o tema e os demais recursos visuais do aplicativo permanecem no cliente Flutter. O material de referência da disciplina não faz parte deste repositório.
